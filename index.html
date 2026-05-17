@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💕 Dating Bot — Новомосковськ</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --pink: #FF4D8D;
+    --pink-light: #FF80AB;
+    --pink-dark: #C2185B;
+    --purple: #7C3AED;
+    --purple-light: #A78BFA;
+    --bg: #0F0F1A;
+    --card: #1A1A2E;
+    --card2: #16213E;
+    --text: #F0F0FF;
+    --text-muted: #8888AA;
+    --border: rgba(255,77,141,0.2);
+    --success: #22D3A0;
+    --danger: #FF4444;
+    --radius: 20px;
+    --shadow: 0 8px 32px rgba(255,77,141,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1A1A2E 0%, #16213E 100%);
+    padding: 20px 20px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(255,77,141,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 15px rgba(255,77,141,0.4);
+  }
+  .logo-text { font-size: 18px; font-weight: 700; }
+  .logo-sub { font-size: 11px; color: var(--text-muted); }
+
+  .avatar-wrap {
+    position: relative;
+    cursor: pointer;
+  }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    border: 2px solid rgba(255,77,141,0.4);
+  }
+  .online-dot {
+    position: absolute; bottom: 1px; right: 1px;
+    width: 11px; height: 11px;
+    background: var(--success);
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 14px;
+    padding: 4px;
+    margin: 0 -20px;
+    padding: 4px 20px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .tab .tab-icon { font-size: 18px; }
+  .tab.active {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+    box-shadow: 0 4px 15px rgba(255,77,141,0.3);
+  }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 20px; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── Section Title ── */
+  .section-title {
+    font-size: 20px; font-weight: 800;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, var(--text), var(--pink-light));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  /* ── Profile Card (Browse) ── */
+  .profile-card {
+    background: var(--card);
+    border-radius: 24px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .profile-photo {
+    width: 100%; height: 300px;
+    background: linear-gradient(135deg, #1A1A2E, #2D1B69);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-photo::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 120px;
+    background: linear-gradient(transparent, var(--card));
+  }
+  .profile-photo img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .photo-dots {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 2;
+  }
+  .photo-dot {
+    width: 6px; height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,0.4);
+    transition: all 0.2s;
+  }
+  .photo-dot.active { background: white; width: 18px; }
+
+  .profile-info {
+    padding: 16px 20px 20px;
+  }
+  .profile-name-row {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px;
+  }
+  .profile-name { font-size: 22px; font-weight: 800; }
+  .profile-age { font-size: 18px; color: var(--text-muted); }
+  .profile-city {
+    font-size: 13px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 4px;
+    margin-bottom: 12px;
+  }
+  .profile-about {
+    font-size: 14px; line-height: 1.6; color: rgba(240,240,255,0.85);
+    margin-bottom: 14px;
+  }
+  .profile-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .tag {
+    background: rgba(255,77,141,0.12);
+    border: 1px solid rgba(255,77,141,0.25);
+    color: var(--pink-light);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+
+  /* ── Action Buttons ── */
+  .action-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; padding: 8px 0 4px;
+  }
+  .btn-action {
+    border: none; cursor: pointer;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-action:active { transform: scale(0.9); }
+  .btn-skip {
+    width: 56px; height: 56px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.1);
+    color: white;
+  }
+  .btn-like {
+    width: 68px; height: 68px;
+    background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+    box-shadow: 0 6px 25px rgba(255,77,141,0.45);
+    font-size: 28px;
+  }
+  .btn-super {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #F59E0B, #F97316);
+    box-shadow: 0 4px 15px rgba(245,158,11,0.35);
+    font-size: 22px;
+  }
+  .btn-report {
+    width: 44px; height: 44px;
+    background: rgba(255,68,68,0.1);
+    border: 1px solid rgba(255,68,68,0.2);
+    font-size: 18px;
+  }
+
+  /* ── My Profile ── */
+  .my-profile-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 20px;
+  }
+  .my-avatar {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    border: 3px solid rgba(255,77,141,0.4);
+    flex-shrink: 0;
+  }
+  .my-info { flex: 1; }
+  .my-name { font-size: 20px; font-weight: 800; }
+  .my-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .my-status {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(34,211,160,0.12);
+    border: 1px solid rgba(34,211,160,0.25);
+    color: var(--success);
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    margin-top: 6px;
+  }
+
+  .info-row {
+    display: flex; align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    gap: 12px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+  .info-label { font-size: 12px; color: var(--text-muted); }
+  .info-value { font-size: 15px; font-weight: 500; }
+  .info-content { flex: 1; }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: flex; gap: 12px; margin-bottom: 16px;
+  }
+  .stat-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-num { font-size: 24px; font-weight: 800; color: var(--pink-light); }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 15px;
+    border: none; border-radius: 14px;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+    box-shadow: 0 4px 20px rgba(255,77,141,0.35);
+    margin-bottom: 10px;
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 10px;
+  }
+  .btn-danger {
+    background: rgba(255,68,68,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,68,68,0.2);
+  }
+
+  /* ── Matches ── */
+  .match-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px;
+    background: var(--card);
+    border-radius: 16px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .match-item:active { transform: scale(0.98); }
+  .match-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    position: relative;
+  }
+  .match-online {
+    position: absolute; bottom: 1px; right: 1px;
+    width: 13px; height: 13px;
+    background: var(--success); border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+  .match-info { flex: 1; min-width: 0; }
+  .match-name { font-size: 15px; font-weight: 700; }
+  .match-last { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-time { font-size: 11px; color: var(--text-muted); }
+  .match-badge {
+    background: var(--pink); color: white;
+    width: 20px; height: 20px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+
+  /* ── Empty State ── */
+  .empty {
+    text-align: center; padding: 50px 20px;
+  }
+  .empty-icon { font-size: 64px; margin-bottom: 16px; }
+  .empty-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .empty-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(30px);
+    background: rgba(30,30,50,0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 14px; font-weight: 600;
+    opacity: 0; transition: all 0.3s;
+    z-index: 100; white-space: nowrap;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Like animation ── */
+  @keyframes heartPop {
+    0% { transform: scale(0) rotate(-30deg); opacity: 1; }
+    60% { transform: scale(1.4) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1.2) rotate(0deg); opacity: 0; }
+  }
+  .heart-pop {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 100px; pointer-events: none; z-index: 99;
+    animation: heartPop 0.7s ease forwards;
+  }
+
+  /* ── Registration ── */
+  .reg-container {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 30px 20px;
+    background: linear-gradient(180deg, #0F0F1A 0%, #1A1A2E 100%);
+  }
+  .reg-progress {
+    display: flex; gap: 6px; margin-bottom: 30px;
+  }
+  .reg-step {
+    flex: 1; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.1);
+    transition: background 0.3s;
+  }
+  .reg-step.done { background: var(--pink); }
+  .reg-step.active { background: linear-gradient(90deg, var(--pink), var(--purple)); }
+
+  .reg-title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .reg-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 30px; line-height: 1.5; }
+
+  .gender-buttons {
+    display: flex; gap: 14px; margin-bottom: 24px;
+  }
+  .gender-btn {
+    flex: 1; padding: 20px 10px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .gender-btn .gender-icon { font-size: 36px; }
+  .gender-btn .gender-label { font-size: 14px; font-weight: 700; color: var(--text-muted); }
+  .gender-btn.selected {
+    border-color: var(--pink);
+    background: rgba(255,77,141,0.1);
+    box-shadow: 0 0 0 3px rgba(255,77,141,0.15);
+  }
+  .gender-btn.selected .gender-label { color: var(--pink-light); }
+
+  .input-field {
+    width: 100%; padding: 16px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--pink); }
+  .input-field::placeholder { color: var(--text-muted); }
+
+  textarea.input-field {
+    resize: none; min-height: 100px; line-height: 1.5;
+  }
+
+  /* ── Scrollable wrapper ── */
+  .scroll-wrap { overflow-y: auto; }
+
+  /* ── Admin Panel ── */
+  .admin-stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .admin-stat {
+    background: var(--card);
+    border-radius: 16px; padding: 16px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .admin-stat-num { font-size: 28px; font-weight: 900; }
+  .admin-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .admin-stat.pink .admin-stat-num { color: var(--pink-light); }
+  .admin-stat.purple .admin-stat-num { color: var(--purple-light); }
+  .admin-stat.green .admin-stat-num { color: var(--success); }
+  .admin-stat.red .admin-stat-num { color: var(--danger); }
+</style>
+</head>
+<body>
+
+<!-- ══════════ REGISTRATION SCREEN ══════════ -->
+<div id="regScreen" class="reg-container" style="display:none;">
+  <div class="reg-progress" id="regProgress">
+    <div class="reg-step active"></div>
+    <div class="reg-step"></div>
+    <div class="reg-step"></div>
+    <div class="reg-step"></div>
+    <div class="reg-step"></div>
+  </div>
+
+  <!-- Step 1: Name -->
+  <div id="regStep1">
+    <div class="reg-title">👋 Як тебе звати?</div>
+    <div class="reg-sub">Введи своє ім'я, воно буде показуватись іншим користувачам</div>
+    <input class="input-field" id="regName" placeholder="Ваше ім'я..." maxlength="30">
+    <button class="btn btn-primary" onclick="regNextStep(1)">Далі →</button>
+  </div>
+
+  <!-- Step 2: Age -->
+  <div id="regStep2" style="display:none;">
+    <div class="reg-title">🎂 Скільки тобі років?</div>
+    <div class="reg-sub">Вік від 18 до 65 років</div>
+    <input class="input-field" id="regAge" placeholder="Ваш вік..." type="number" min="18" max="65">
+    <button class="btn btn-primary" onclick="regNextStep(2)">Далі →</button>
+    <button class="btn btn-secondary" onclick="regPrevStep(1)">← Назад</button>
+  </div>
+
+  <!-- Step 3: Gender -->
+  <div id="regStep3" style="display:none;">
+    <div class="reg-title">🧬 Ваша стать</div>
+    <div class="reg-sub">Оберіть вашу стать — тільки чоловік або жінка</div>
+    <div class="gender-buttons">
+      <div class="gender-btn" id="genderMale" onclick="selectGender('male')">
+        <div class="gender-icon">👨</div>
+        <div class="gender-label">Чоловік</div>
+      </div>
+      <div class="gender-btn" id="genderFemale" onclick="selectGender('female')">
+        <div class="gender-icon">👩</div>
+        <div class="gender-label">Жінка</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="regNextStep(3)">Далі →</button>
+    <button class="btn btn-secondary" onclick="regPrevStep(2)">← Назад</button>
+  </div>
+
+  <!-- Step 4: Goal -->
+  <div id="regStep4" style="display:none;">
+    <div class="reg-title">🎯 Ціль знайомства</div>
+    <div class="reg-sub">Що ти шукаєш?</div>
+    <div id="goalButtons" style="margin-bottom:16px;"></div>
+    <button class="btn btn-primary" onclick="regNextStep(4)">Далі →</button>
+    <button class="btn btn-secondary" onclick="regPrevStep(3)">← Назад</button>
+  </div>
+
+  <!-- Step 5: About -->
+  <div id="regStep5" style="display:none;">
+    <div class="reg-title">💬 Про себе</div>
+    <div class="reg-sub">Розкажи трохи про себе (можна пропустити)</div>
+    <textarea class="input-field" id="regAbout" placeholder="Напиши щось цікаве про себе..." maxlength="300"></textarea>
+    <button class="btn btn-primary" onclick="finishReg()">✅ Готово!</button>
+    <button class="btn btn-secondary" onclick="regPrevStep(4)">← Назад</button>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="mainApp">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">💕</div>
+        <div>
+          <div class="logo-text">Dating Bot</div>
+          <div class="logo-sub">📍 Новомосковськ</div>
+        </div>
+      </div>
+      <div class="avatar-wrap" onclick="switchTab('profile')">
+        <div class="avatar" id="headerAvatar">😊</div>
+        <div class="online-dot"></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('browse')" id="tab-browse">
+        <span class="tab-icon">🔍</span>Анкети
+      </button>
+      <button class="tab" onclick="switchTab('matches')" id="tab-matches">
+        <span class="tab-icon">💌</span>Метчі
+      </button>
+      <button class="tab" onclick="switchTab('profile')" id="tab-profile">
+        <span class="tab-icon">👤</span>Профіль
+      </button>
+    </div>
+  </div>
+
+  <!-- Browse Page -->
+  <div class="page active" id="page-browse">
+    <div style="padding: 16px 0 8px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="section-title" style="margin:0">Знайомства 💫</div>
+      <div style="font-size:12px; color:var(--text-muted);" id="browseCounter">Анкета 1 з 3</div>
+    </div>
+
+    <div id="profileCards">
+      <!-- Card 1 -->
+      <div class="profile-card" id="currentCard">
+        <div class="profile-photo">
+          <div class="photo-dots">
+            <div class="photo-dot active"></div>
+            <div class="photo-dot"></div>
+            <div class="photo-dot"></div>
+          </div>
+          👩
+        </div>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <span class="profile-name" id="cardName">Анастасія</span>
+            <span class="profile-age" id="cardAge">24</span>
+          </div>
+          <div class="profile-city">📍 <span id="cardCity">Новомосковськ</span></div>
+          <div class="profile-about" id="cardAbout">
+            Люблю подорожі та нові знайомства. Шукаю позитивну людину для приємного спілкування ☀️
+          </div>
+          <div class="profile-tags" id="cardTags">
+            <span class="tag">✈️ Подорожі</span>
+            <span class="tag">🎵 Музика</span>
+            <span class="tag">☕ Кава</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-action btn-report" onclick="reportProfile()" title="Поскаржитись">🚩</button>
+      <button class="btn-action btn-skip" onclick="skipProfile()" title="Пропустити">👎</button>
+      <button class="btn-action btn-like" onclick="likeProfile()" title="Лайк">❤️</button>
+      <button class="btn-action btn-super" onclick="superLike()" title="Суперлайк">⭐</button>
+    </div>
+  </div>
+
+  <!-- Matches Page -->
+  <div class="page" id="page-matches">
+    <div style="padding: 16px 0 16px;">
+      <div class="section-title">Мої метчі 💕</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="matchCount">2</div>
+        <div class="stat-label">Метчів</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="likeCount">14</div>
+        <div class="stat-label">Лайків</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="viewCount">47</div>
+        <div class="stat-label">Переглядів</div>
+      </div>
+    </div>
+
+    <div id="matchesList">
+      <div class="match-item" onclick="openChat('Анастасія')">
+        <div class="match-avatar">
+          👩
+          <div class="match-online"></div>
+        </div>
+        <div class="match-info">
+          <div class="match-name">Анастасія, 24</div>
+          <div class="match-last">Написати перше повідомлення...</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <div class="match-time">щойно</div>
+          <div class="match-badge">💕</div>
+        </div>
+      </div>
+
+      <div class="match-item" onclick="openChat('Вікторія')">
+        <div class="match-avatar">
+          👩‍🦱
+        </div>
+        <div class="match-info">
+          <div class="match-name">Вікторія, 27</div>
+          <div class="match-last">Привіт! Як ти?</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <div class="match-time">2г</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Page -->
+  <div class="page" id="page-profile">
+    <div style="padding: 16px 0 16px;">
+      <div class="section-title">Мій профіль ✨</div>
+    </div>
+
+    <div class="card">
+      <div class="my-profile-header">
+        <div class="my-avatar" id="myAvatarBig">😊</div>
+        <div class="my-info">
+          <div class="my-name" id="myName">Михайло</div>
+          <div class="my-sub" id="myAgeGender">25 років • Чоловік</div>
+          <div class="my-status">● Активна</div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-icon">🎯</div>
+        <div class="info-content">
+          <div class="info-label">Ціль</div>
+          <div class="info-value" id="myGoal">❤️ Серйозні стосунки</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">📍</div>
+        <div class="info-content">
+          <div class="info-label">Місто</div>
+          <div class="info-value">Новомосковськ</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">💬</div>
+        <div class="info-content">
+          <div class="info-label">Про себе</div>
+          <div class="info-value" id="myAbout" style="font-size:13px; color: var(--text-muted);">Розкажи про себе...</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="showToast('✏️ Редагування відкрито у боті')">
+      ✏️ Редагувати профіль
+    </button>
+    <button class="btn btn-secondary" onclick="toggleProfile()">
+      ⏸ Приховати анкету
+    </button>
+    <button class="btn btn-danger" onclick="confirmDelete()">
+      🗑 Видалити анкету
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0F0F1A');
+  tg.setBackgroundColor('#0F0F1A');
+}
+
+// ── API URL — встав сюди свій ngrok/локальний URL ────────────
+const API_URL = 'http://localhost:8000';
+
+// ── State ──
+let state = {
+  currentProfile: 0,
+  selectedGender: null,
+  selectedGoal: null,
+  regData: {},
+  profiles: []
+};
+
+// ── Завантаження реальних профілів з API ─────────────────────
+async function loadProfiles() {
+  try {
+    const myUserId = tg?.initDataUnsafe?.user?.id || null;
+    let url = `${API_URL}/api/profiles?limit=30`;
+    if (myUserId) url += `&exclude_user_id=${myUserId}`;
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+
+    if (data.profiles && data.profiles.length > 0) {
+      state.profiles = data.profiles.map(p => ({
+        user_id: p.user_id,
+        name: p.name,
+        age: p.age,
+        city: p.city,
+        about: p.about || 'Немає опису',
+        tags: Array.isArray(p.interests) ? p.interests.slice(0, 4) : [],
+        emoji: p.gender === 'female' ? '👩' : '👨',
+        goal: p.goal || '',
+      }));
+      state.currentProfile = 0;
+      renderCurrentCard();
+    } else {
+      // Немає анкет у базі
+      document.getElementById('cardName').textContent = 'Анкет поки немає';
+      document.getElementById('cardAge').textContent = '';
+      document.getElementById('cardAbout').textContent = 'Поки що в базі немає інших користувачів. Поділись ботом з друзями! 💕';
+    }
+  } catch (e) {
+    console.error('Не вдалося завантажити профілі:', e);
+    // Показуємо повідомлення замість помилки
+    document.getElementById('cardAbout').textContent = 'Не вдалося підключитись до сервера. Перевір чи запущено api_server.py';
+  }
+}
+
+const goals = ['❤️ Серйозні стосунки','😊 Дружба та спілкування','🎉 Розваги та флірт','👨‍👩‍👧 Сім\'я та шлюб'];
+
+// ── Init ──
+function init() {
+  const hasProfile = localStorage.getItem('dating_registered');
+  if (!hasProfile) {
+    showRegistration();
+  } else {
+    loadUserProfile();
+    showMainApp();
+    loadProfiles();
+  }
+  renderGoalButtons();
+}
+
+function showRegistration() {
+  document.getElementById('regScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+
+function showMainApp() {
+  document.getElementById('regScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  renderCurrentCard();
+}
+
+// ── Registration ──
+let regStep = 1;
+const totalSteps = 5;
+
+function updateProgress() {
+  const steps = document.querySelectorAll('.reg-step');
+  steps.forEach((s, i) => {
+    s.className = 'reg-step';
+    if (i + 1 < regStep) s.classList.add('done');
+    else if (i + 1 === regStep) s.classList.add('active');
+  });
+}
+
+function regNextStep(from) {
+  if (from === 1) {
+    const name = document.getElementById('regName').value.trim();
+    if (name.length < 2) { showToast('❌ Введіть ім\'я (мін. 2 символи)'); return; }
+    state.regData.name = name;
+  } else if (from === 2) {
+    const age = parseInt(document.getElementById('regAge').value);
+    if (!age || age < 18 || age > 65) { showToast('❌ Вік від 18 до 65'); return; }
+    state.regData.age = age;
+  } else if (from === 3) {
+    if (!state.selectedGender) { showToast('❌ Оберіть стать'); return; }
+    state.regData.gender = state.selectedGender;
+  } else if (from === 4) {
+    if (state.selectedGoal === null) { showToast('❌ Оберіть ціль'); return; }
+    state.regData.goal = goals[state.selectedGoal];
+  }
+  regStep = from + 1;
+  document.getElementById('regStep' + from).style.display = 'none';
+  document.getElementById('regStep' + regStep).style.display = 'block';
+  updateProgress();
+}
+
+function regPrevStep(to) {
+  document.getElementById('regStep' + (to + 1)).style.display = 'none';
+  document.getElementById('regStep' + to).style.display = 'block';
+  regStep = to;
+  updateProgress();
+}
+
+function selectGender(g) {
+  state.selectedGender = g;
+  document.getElementById('genderMale').classList.toggle('selected', g === 'male');
+  document.getElementById('genderFemale').classList.toggle('selected', g === 'female');
+}
+
+function renderGoalButtons() {
+  const wrap = document.getElementById('goalButtons');
+  wrap.innerHTML = goals.map((g, i) => `
+    <div onclick="selectGoalBtn(${i})" id="goal${i}" style="
+      padding:14px 16px; margin-bottom:10px;
+      background: var(--card); border-radius:14px;
+      border: 2px solid var(--border);
+      cursor:pointer; font-size:14px; font-weight:600;
+      transition: all 0.2s;
+    ">${g}</div>
+  `).join('');
+}
+
+function selectGoalBtn(i) {
+  state.selectedGoal = i;
+  goals.forEach((_, idx) => {
+    const el = document.getElementById('goal' + idx);
+    if (el) {
+      el.style.borderColor = idx === i ? 'var(--pink)' : 'var(--border)';
+      el.style.background = idx === i ? 'rgba(255,77,141,0.1)' : 'var(--card)';
+    }
+  });
+}
+
+function finishReg() {
+  state.regData.about = document.getElementById('regAbout').value.trim();
+  localStorage.setItem('dating_registered', '1');
+  localStorage.setItem('dating_profile', JSON.stringify(state.regData));
+  showToast('🎉 Анкету створено!');
+  setTimeout(() => {
+    loadUserProfile();
+    showMainApp();
+    loadProfiles();
+    // Send data to Telegram bot
+    if (tg) {
+      tg.sendData(JSON.stringify({ action: 'registration_complete', data: state.regData }));
+    }
+  }, 800);
+}
+
+function loadUserProfile() {
+  const saved = localStorage.getItem('dating_profile');
+  if (saved) {
+    const p = JSON.parse(saved);
+    document.getElementById('myName').textContent = p.name || 'Користувач';
+    document.getElementById('myAgeGender').textContent =
+      `${p.age || '?'} років • ${p.gender === 'male' ? 'Чоловік' : 'Жінка'}`;
+    document.getElementById('myGoal').textContent = p.goal || '—';
+    document.getElementById('myAbout').textContent = p.about || 'Розкажи про себе...';
+    document.getElementById('myAvatarBig').textContent = p.gender === 'female' ? '👩' : '👨';
+    document.getElementById('headerAvatar').textContent = p.gender === 'female' ? '👩' : '👨';
+  }
+}
+
+// ── Browse ──
+function renderCurrentCard() {
+  const profiles = state.profiles;
+  const i = state.currentProfile % profiles.length;
+  const p = profiles[i];
+  document.getElementById('cardName').textContent = p.name;
+  document.getElementById('cardAge').textContent = p.age;
+  document.getElementById('cardCity').textContent = p.city;
+  document.getElementById('cardAbout').textContent = p.about;
+  document.getElementById('currentCard').querySelector('.profile-photo').innerHTML =
+    `<div class="photo-dots"><div class="photo-dot active"></div><div class="photo-dot"></div></div>` +
+    `<span style="font-size:80px;">${p.emoji}</span>`;
+  const tagsEl = document.getElementById('cardTags');
+  tagsEl.innerHTML = p.tags.map(t => `<span class="tag">${t}</span>`).join('');
+  document.getElementById('browseCounter').textContent = `Анкета ${i+1} з ${profiles.length}`;
+}
+
+function likeProfile() {
+  // Heart animation
+  const h = document.createElement('div');
+  h.className = 'heart-pop';
+  h.textContent = '❤️';
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 700);
+  state.likeCount = (state.likeCount || 0) + 1;
+  document.getElementById('likeCount').textContent = 14 + state.likeCount;
+  showToast('❤️ Лайк відправлено!');
+  nextCard();
+  if (tg) tg.HapticFeedback?.impactOccurred('medium');
+}
+
+function skipProfile() {
+  showToast('👎 Пропущено');
+  nextCard();
+}
+
+function superLike() {
+  const h = document.createElement('div');
+  h.className = 'heart-pop';
+  h.textContent = '⭐';
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 700);
+  showToast('⭐ Суперлайк!');
+  nextCard();
+  if (tg) tg.HapticFeedback?.impactOccurred('heavy');
+}
+
+function reportProfile() {
+  showToast('🚩 Скаргу надіслано');
+  nextCard();
+}
+
+function nextCard() {
+  const card = document.getElementById('currentCard');
+  card.style.transition = 'transform 0.3s, opacity 0.3s';
+  card.style.transform = 'translateX(60px) rotate(5deg)';
+  card.style.opacity = '0';
+  setTimeout(() => {
+    state.currentProfile++;
+    card.style.transition = 'none';
+    card.style.transform = 'translateX(-60px) rotate(-5deg)';
+    card.style.opacity = '0';
+    renderCurrentCard();
+    requestAnimationFrame(() => {
+      card.style.transition = 'transform 0.3s, opacity 0.3s';
+      card.style.transform = 'translateX(0) rotate(0)';
+      card.style.opacity = '1';
+    });
+  }, 300);
+}
+
+// ── Matches ──
+function openChat(name) {
+  showToast(`💬 Чат з ${name} відкрито у боті`);
+  if (tg) tg.sendData(JSON.stringify({ action: 'open_chat', name }));
+}
+
+// ── Profile ──
+function toggleProfile() {
+  showToast('⏸ Анкету приховано');
+  if (tg) tg.sendData(JSON.stringify({ action: 'toggle_profile' }));
+}
+
+function confirmDelete() {
+  if (tg) {
+    tg.showPopup({
+      title: 'Видалити анкету?',
+      message: 'Всі ваші дані будуть видалені. Цю дію не можна скасувати.',
+      buttons: [
+        { id: 'delete', type: 'destructive', text: 'Видалити' },
+        { type: 'cancel', text: 'Скасувати' }
+      ]
+    }, (btnId) => {
+      if (btnId === 'delete') {
+        localStorage.removeItem('dating_registered');
+        localStorage.removeItem('dating_profile');
+        showToast('🗑 Анкету видалено');
+        setTimeout(() => { state.selectedGender = null; state.selectedGoal = null; showRegistration(); }, 1000);
+      }
+    });
+  } else {
+    if (confirm('Видалити анкету?')) {
+      localStorage.removeItem('dating_registered');
+      showRegistration();
+    }
+  }
+}
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('page-' + name).classList.add('active');
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
