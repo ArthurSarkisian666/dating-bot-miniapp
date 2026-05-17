@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚙️ Адмін-панель</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #0A0A14;
+    --card: #12121E;
+    --card2: #1A1A2E;
+    --accent: #7C3AED;
+    --accent2: #A78BFA;
+    --pink: #EC4899;
+    --green: #10B981;
+    --red: #EF4444;
+    --orange: #F59E0B;
+    --text: #F0F0FF;
+    --muted: #6B7280;
+    --border: rgba(124,58,237,0.2);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #12121E, #1A1A2E);
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 15px rgba(124,58,237,0.4);
+  }
+  .header-title { font-size: 20px; font-weight: 800; }
+  .header-sub { font-size: 12px; color: var(--muted); }
+
+  .tabs {
+    display: flex; overflow-x: auto; gap: 0;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 4px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 13px 16px;
+    border: none; background: transparent;
+    color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+  .page { display: none; padding: 16px; animation: fadeIn 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── Stats Grid ── */
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: attr(data-icon);
+    position: absolute; right: 12px; bottom: 10px;
+    font-size: 36px; opacity: 0.15;
+  }
+  .stat-num { font-size: 30px; font-weight: 900; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .stat-card.purple .stat-num { color: var(--accent2); }
+  .stat-card.pink .stat-num { color: var(--pink); }
+  .stat-card.green .stat-num { color: var(--green); }
+  .stat-card.red .stat-num { color: var(--red); }
+  .stat-card.orange .stat-num { color: var(--orange); }
+
+  /* ── Chart ── */
+  .chart-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .chart-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: var(--accent2); }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar {
+    width: 100%; border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+    transition: height 0.5s ease;
+  }
+  .bar-label { font-size: 9px; color: var(--muted); }
+
+  /* ── User List ── */
+  .user-item {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .user-item:active { transform: scale(0.98); background: var(--card2); }
+  .user-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 15px; font-weight: 700; }
+  .user-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .user-badges { display: flex; gap: 5px; margin-top: 4px; }
+  .badge {
+    padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 700;
+  }
+  .badge-active { background: rgba(16,185,129,0.15); color: var(--green); }
+  .badge-banned { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge-male { background: rgba(124,58,237,0.15); color: var(--accent2); }
+  .badge-female { background: rgba(236,72,153,0.15); color: var(--pink); }
+
+  /* ── Complaints ── */
+  .complaint-item {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(239,68,68,0.2);
+  }
+  .complaint-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .complaint-name { font-size: 14px; font-weight: 700; }
+  .complaint-date { font-size: 11px; color: var(--muted); }
+  .complaint-reason {
+    font-size: 12px; color: var(--red);
+    background: rgba(239,68,68,0.1);
+    padding: 4px 10px; border-radius: 8px;
+    display: inline-block; margin-bottom: 8px;
+  }
+  .complaint-from { font-size: 12px; color: var(--muted); }
+
+  /* ── Broadcast ── */
+  .broadcast-area {
+    width: 100%; min-height: 120px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 15px; line-height: 1.6;
+    padding: 14px;
+    outline: none; resize: none;
+    font-family: inherit;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .broadcast-area:focus { border-color: var(--accent); }
+  .broadcast-area::placeholder { color: var(--muted); }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 14px;
+    border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-purple {
+    background: linear-gradient(135deg, var(--accent), #9D4EDD);
+    color: white;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+  }
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    color: var(--red);
+    border: 1px solid rgba(239,68,68,0.25);
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  /* ── Search ── */
+  .search-input {
+    width: 100%; padding: 13px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-size: 14px; outline: none;
+    margin-bottom: 14px; transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* ── Section title ── */
+  .sec-title {
+    font-size: 16px; font-weight: 800;
+    color: var(--accent2);
+    margin-bottom: 12px; margin-top: 4px;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(20,20,35,0.95); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); color: white;
+    padding: 11px 22px; border-radius: 30px;
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transition: all 0.3s; z-index: 100;
+    white-space: nowrap; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── User Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: flex-end;
+  }
+  .modal-overlay.show { display: flex; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal {
+    background: var(--card2);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: rgba(255,255,255,0.2); border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-icon">⚙️</div>
+  <div>
+    <div class="header-title">Адмін-панель</div>
+    <div class="header-sub">Dating Bot • Новомосковськ</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('stats')" id="tab-stats">📊 Статистика</button>
+  <button class="tab" onclick="switchTab('users')" id="tab-users">👥 Анкети</button>
+  <button class="tab" onclick="switchTab('complaints')" id="tab-complaints">🚩 Скарги</button>
+  <button class="tab" onclick="switchTab('broadcast')" id="tab-broadcast">📢 Розсилка</button>
+</div>
+
+<!-- Stats Page -->
+<div class="page active" id="page-stats">
+  <div style="height:12px;"></div>
+  <div class="stats-grid">
+    <div class="stat-card purple" data-icon="👥">
+      <div class="stat-num" id="statUsers">247</div>
+      <div class="stat-label">Всього юзерів</div>
+    </div>
+    <div class="stat-card green" data-icon="✅">
+      <div class="stat-num" id="statActive">183</div>
+      <div class="stat-label">Активних анкет</div>
+    </div>
+    <div class="stat-card pink" data-icon="💕">
+      <div class="stat-num" id="statMatches">89</div>
+      <div class="stat-label">Метчів</div>
+    </div>
+    <div class="stat-card orange" data-icon="❤️">
+      <div class="stat-num" id="statLikes">1.4k</div>
+      <div class="stat-label">Лайків</div>
+    </div>
+    <div class="stat-card red" data-icon="🚫">
+      <div class="stat-num" id="statBanned">12</div>
+      <div class="stat-label">Забанених</div>
+    </div>
+    <div class="stat-card purple" data-icon="🚩">
+      <div class="stat-num" id="statComplaints">3</div>
+      <div class="stat-label">Нових скарг</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">📈 Реєстрації (тиждень)</div>
+    <div class="bar-chart" id="barChart">
+      <!-- rendered by JS -->
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">👥 Стать користувачів</div>
+    <div style="display:flex; gap:16px; align-items:center;">
+      <div style="flex:1;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="font-size:13px;">👨 Чоловіки</span>
+          <span style="font-size:13px; font-weight:700; color:var(--accent2);">58%</span>
+        </div>
+        <div style="height:8px; background:rgba(255,255,255,0.08); border-radius:4px;">
+          <div style="height:100%; width:58%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:4px;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:10px; margin-bottom:6px;">
+          <span style="font-size:13px;">👩 Жінки</span>
+          <span style="font-size:13px; font-weight:700; color:var(--pink);">42%</span>
+        </div>
+        <div style="height:8px; background:rgba(255,255,255,0.08); border-radius:4px;">
+          <div style="height:100%; width:42%; background:linear-gradient(90deg, var(--pink), #F472B6); border-radius:4px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Users Page -->
+<div class="page" id="page-users">
+  <div style="height:12px;"></div>
+  <input class="search-input" id="userSearch" placeholder="🔍 Ім'я, username або ID..." oninput="filterUsers()">
+
+  <div style="display:flex; gap:8px; margin-bottom:14px;">
+    <button onclick="setUserFilter('all')" id="filter-all" style="flex:1; padding:8px; border:1px solid var(--accent); border-radius:10px; background:rgba(124,58,237,0.15); color:var(--accent2); font-size:12px; font-weight:700; cursor:pointer;">Всі</button>
+    <button onclick="setUserFilter('active')" id="filter-active" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:10px; background:transparent; color:var(--muted); font-size:12px; font-weight:700; cursor:pointer;">✅ Активні</button>
+    <button onclick="setUserFilter('banned')" id="filter-banned" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:10px; background:transparent; color:var(--muted); font-size:12px; font-weight:700; cursor:pointer;">🚫 Бан</button>
+  </div>
+
+  <div id="userList"></div>
+</div>
+
+<!-- Complaints Page -->
+<div class="page" id="page-complaints">
+  <div style="height:12px;"></div>
+  <div class="sec-title">🚩 Активні скарги</div>
+  <div id="complaintsList"></div>
+  <button class="btn btn-danger" onclick="clearComplaints()">🧹 Очистити всі скарги</button>
+</div>
+
+<!-- Broadcast Page -->
+<div class="page" id="page-broadcast">
+  <div style="height:12px;"></div>
+  <div class="sec-title">📢 Розсилка всім</div>
+  <textarea class="broadcast-area" id="broadcastText" placeholder="Введи текст повідомлення...&#10;&#10;Підтримується HTML форматування:&#10;&lt;b&gt;жирний&lt;/b&gt;, &lt;i&gt;курсив&lt;/i&gt;"></textarea>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <span style="font-size:12px; color:var(--muted);" id="charCount">0 символів</span>
+    <span style="font-size:12px; color:var(--muted);" id="recipientCount">📬 247 отримувачів</span>
+  </div>
+
+  <div style="background:var(--card); border-radius:14px; padding:14px; margin-bottom:14px; border: 1px solid var(--border);">
+    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">👁 Попередній перегляд:</div>
+    <div id="broadcastPreview" style="font-size:14px; line-height:1.6; color:var(--text); min-height:40px; color:var(--muted);">Почни вводити текст...</div>
+  </div>
+
+  <button class="btn btn-purple" onclick="sendBroadcast()">
+    📢 Надіслати розсилку
+  </button>
+  <button class="btn btn-secondary" onclick="clearBroadcast()">
+    🗑 Очистити
+  </button>
+</div>
+
+<!-- User Action Modal -->
+<div class="modal-overlay" id="userModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Дії з користувачем</div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0A0A14'); }
+
+// ── Mock data ──
+const mockUsers = [
+  { id: 101, name: 'Анастасія', age: 24, gender: 'female', username: 'nastya_nm', active: true, banned: false, goal: '❤️ Серйозні стосунки' },
+  { id: 102, name: 'Михайло',   age: 25, gender: 'male',   username: 'misha_dnipro', active: true, banned: false, goal: '😊 Дружба та спілкування' },
+  { id: 103, name: 'Вікторія',  age: 27, gender: 'female', username: '', active: true, banned: false, goal: '❤️ Серйозні стосунки' },
+  { id: 104, name: 'Олексій',   age: 32, gender: 'male',   username: 'alex_bot', active: false, banned: true, goal: '🎉 Розваги та флірт' },
+  { id: 105, name: 'Марина',    age: 22, gender: 'female', username: 'marina22', active: true, banned: false, goal: '👨‍👩‍👧 Сім\'я та шлюб' },
+  { id: 106, name: 'Дмитро',    age: 29, gender: 'male',   username: '', active: false, banned: false, goal: '😊 Дружба та спілкування' },
+];
+
+const mockComplaints = [
+  { on: 'Олексій', on_id: 104, from_id: 102, reason: 'spam', date: '2г тому' },
+  { on: 'Олексій', on_id: 104, from_id: 103, reason: 'abuse', date: '3г тому' },
+  { on: 'Дмитро',  on_id: 106, from_id: 105, reason: 'fake',  date: '1д тому' },
+];
+
+const reasons = { spam: '🤖 Спам', abuse: '💬 Образлива поведінка', fake: '👻 Неправдивий профіль', mislead: '⚠️ Вводить в оману' };
+
+let userFilter = 'all';
+let currentUserId = null;
+
+// ── Init ──
+renderBarChart();
+renderUsers();
+renderComplaints();
+
+document.getElementById('broadcastText').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length + ' символів';
+  document.getElementById('broadcastPreview').innerHTML = this.value || '<span style="color:var(--muted)">Почни вводити текст...</span>';
+});
+
+function renderBarChart() {
+  const data = [4, 7, 3, 12, 9, 15, 8];
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+  const max = Math.max(...data);
+  const chart = document.getElementById('barChart');
+  chart.innerHTML = data.map((v, i) => `
+    <div class="bar-wrap">
+      <div class="bar" style="height:${Math.round((v/max)*70)+10}px;" title="${v}"></div>
+      <div class="bar-label">${days[i]}</div>
+    </div>
+  `).join('');
+}
+
+// ── Users ──
+function renderUsers(list) {
+  const users = list || filteredUsers();
+  const el = document.getElementById('userList');
+  if (!users.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div>Нічого не знайдено</div>';
+    return;
+  }
+  el.innerHTML = users.map(u => `
+    <div class="user-item" onclick="openUserModal(${u.id})">
+      <div class="user-avatar">${u.gender === 'female' ? '👩' : '👨'}</div>
+      <div class="user-info">
+        <div class="user-name">${u.name}, ${u.age}</div>
+        <div class="user-meta">ID: ${u.id}${u.username ? ' • @' + u.username : ''}</div>
+        <div class="user-badges">
+          <span class="badge ${u.banned ? 'badge-banned' : 'badge-active'}">${u.banned ? '🚫 Бан' : '✅ Активний'}</span>
+          <span class="badge ${u.gender === 'female' ? 'badge-female' : 'badge-male'}">${u.gender === 'female' ? '👩 Жінка' : '👨 Чоловік'}</span>
+        </div>
+      </div>
+      <div style="color:var(--muted); font-size:18px;">›</div>
+    </div>
+  `).join('');
+}
+
+function filteredUsers() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  return mockUsers.filter(u => {
+    const matchQ = !q || u.name.toLowerCase().includes(q) || String(u.id).includes(q) || u.username.toLowerCase().includes(q);
+    const matchF = userFilter === 'all' || (userFilter === 'active' && u.active && !u.banned) || (userFilter === 'banned' && u.banned);
+    return matchQ && matchF;
+  });
+}
+
+function filterUsers() { renderUsers(); }
+
+function setUserFilter(f) {
+  userFilter = f;
+  ['all','active','banned'].forEach(k => {
+    const btn = document.getElementById('filter-' + k);
+    if (k === f) {
+      btn.style.borderColor = 'var(--accent)';
+      btn.style.background = 'rgba(124,58,237,0.15)';
+      btn.style.color = 'var(--accent2)';
+    } else {
+      btn.style.borderColor = 'var(--border)';
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--muted)';
+    }
+  });
+  renderUsers();
+}
+
+// ── User Modal ──
+function openUserModal(id) {
+  currentUserId = id;
+  const u = mockUsers.find(u => u.id === id);
+  if (!u) return;
+
+  document.getElementById('modalTitle').textContent = `${u.gender === 'female' ? '👩' : '👨'} ${u.name}, ${u.age}`;
+  document.getElementById('modalContent').innerHTML = `
+    <div style="font-size:13px; color:var(--muted); margin-bottom:16px;">
+      ID: <code style="color:var(--text)">${u.id}</code>
+      ${u.username ? `• @${u.username}` : ''}
+      <br>Ціль: ${u.goal}
+      <br>Статус: ${u.banned ? '🚫 Заблокований' : (u.active ? '✅ Активна анкета' : '⏸ Прихована анкета')}
+    </div>
+    <button class="btn btn-${u.banned ? 'purple' : 'danger'}" onclick="toggleBan(${u.id})">
+      ${u.banned ? '✅ Розблокувати' : '🚫 Заблокувати'}
+    </button>
+    <button class="btn btn-secondary" onclick="toggleActive(${u.id})">
+      ${u.active ? '⏸ Деактивувати анкету' : '▶️ Активувати анкету'}
+    </button>
+    <button class="btn btn-secondary" onclick="msgUser(${u.id})">
+      📨 Написати повідомлення
+    </button>
+    <button class="btn btn-danger" onclick="deleteProfile(${u.id})">
+      🗑 Видалити анкету
+    </button>
+  `;
+  document.getElementById('userModal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('userModal')) {
+    document.getElementById('userModal').classList.remove('show');
+  }
+}
+
+function toggleBan(id) {
+  const u = mockUsers.find(u => u.id === id);
+  if (!u) return;
+  u.banned = !u.banned;
+  document.getElementById('userModal').classList.remove('show');
+  showToast(u.banned ? '🚫 Юзера заблоковано!' : '✅ Юзера розблоковано!');
+  renderUsers();
+  if (tg) tg.sendData(JSON.stringify({ action: u.banned ? 'ban' : 'unban', user_id: id }));
+}
+
+function toggleActive(id) {
+  const u = mockUsers.find(u => u.id === id);
+  if (!u) return;
+  u.active = !u.active;
+  document.getElementById('userModal').classList.remove('show');
+  showToast(u.active ? '▶️ Анкету активовано' : '⏸ Анкету деактивовано');
+  renderUsers();
+  if (tg) tg.sendData(JSON.stringify({ action: 'toggle_profile', user_id: id }));
+}
+
+function msgUser(id) {
+  document.getElementById('userModal').classList.remove('show');
+  showToast('✉️ Відкрий розсилку для повідомлення');
+  if (tg) tg.sendData(JSON.stringify({ action: 'msg_user', user_id: id }));
+}
+
+function deleteProfile(id) {
+  if (tg) {
+    tg.showPopup({
+      title: 'Видалити анкету?',
+      message: 'Анкету буде видалено. Цю дію не можна скасувати.',
+      buttons: [
+        { id: 'del', type: 'destructive', text: 'Видалити' },
+        { type: 'cancel', text: 'Скасувати' }
+      ]
+    }, (btn) => {
+      if (btn === 'del') {
+        const idx = mockUsers.findIndex(u => u.id === id);
+        if (idx !== -1) mockUsers.splice(idx, 1);
+        document.getElementById('userModal').classList.remove('show');
+        showToast('🗑 Анкету видалено');
+        renderUsers();
+      }
+    });
+  } else {
+    if (confirm('Видалити анкету?')) {
+      const idx = mockUsers.findIndex(u => u.id === id);
+      if (idx !== -1) mockUsers.splice(idx, 1);
+      document.getElementById('userModal').classList.remove('show');
+      showToast('🗑 Анкету видалено');
+      renderUsers();
+    }
+  }
+}
+
+// ── Complaints ──
+function renderComplaints() {
+  const el = document.getElementById('complaintsList');
+  if (!mockComplaints.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🎉</div>Скарг немає!</div>';
+    return;
+  }
+  el.innerHTML = mockComplaints.map((c, i) => `
+    <div class="complaint-item">
+      <div class="complaint-header">
+        <div class="complaint-name">🚩 На ${c.on}</div>
+        <div class="complaint-date">${c.date}</div>
+      </div>
+      <div class="complaint-reason">${reasons[c.reason]}</div>
+      <div class="complaint-from">Від ID: ${c.from_id}</div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button onclick="viewFromComplaint(${c.on_id})" style="flex:1; padding:8px; background:rgba(124,58,237,0.15); border:1px solid var(--accent); border-radius:8px; color:var(--accent2); font-size:12px; font-weight:700; cursor:pointer;">👤 Профіль</button>
+        <button onclick="dismissComplaint(${i})" style="flex:1; padding:8px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:8px; color:var(--green); font-size:12px; font-weight:700; cursor:pointer;">✅ Закрити</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewFromComplaint(id) {
+  switchTab('users');
+  openUserModal(id);
+}
+
+function dismissComplaint(i) {
+  mockComplaints.splice(i, 1);
+  renderComplaints();
+  showToast('✅ Скаргу закрито');
+}
+
+function clearComplaints() {
+  if (tg) {
+    tg.showPopup({
+      title: 'Очистити всі скарги?',
+      buttons: [
+        { id: 'ok', type: 'destructive', text: 'Очистити' },
+        { type: 'cancel', text: 'Скасувати' }
+      ]
+    }, (btn) => {
+      if (btn === 'ok') {
+        mockComplaints.length = 0;
+        renderComplaints();
+        showToast('🧹 Скарги очищено');
+        if (tg) tg.sendData(JSON.stringify({ action: 'clear_complaints' }));
+      }
+    });
+  }
+}
+
+// ── Broadcast ──
+function sendBroadcast() {
+  const text = document.getElementById('broadcastText').value.trim();
+  if (!text) { showToast('❌ Введіть текст повідомлення'); return; }
+  if (tg) {
+    tg.showPopup({
+      title: 'Надіслати розсилку?',
+      message: `Повідомлення буде надіслано 247 користувачам.`,
+      buttons: [
+        { id: 'send', type: 'default', text: '📢 Надіслати' },
+        { type: 'cancel', text: 'Скасувати' }
+      ]
+    }, (btn) => {
+      if (btn === 'send') {
+        showToast('📢 Розсилка запущена!');
+        clearBroadcast();
+        tg.sendData(JSON.stringify({ action: 'broadcast', text }));
+      }
+    });
+  } else {
+    if (confirm(`Надіслати розсилку 247 юзерам?`)) {
+      showToast('📢 Розсилка запущена!');
+      clearBroadcast();
+    }
+  }
+}
+
+function clearBroadcast() {
+  document.getElementById('broadcastText').value = '';
+  document.getElementById('charCount').textContent = '0 символів';
+  document.getElementById('broadcastPreview').innerHTML = '<span style="color:var(--muted)">Почни вводити текст...</span>';
+}
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('page-' + name).classList.add('active');
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
